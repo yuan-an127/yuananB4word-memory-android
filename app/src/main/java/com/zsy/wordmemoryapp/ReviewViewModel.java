@@ -17,27 +17,50 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 复习页 ViewModel：生成当日复习队列，并根据「记住 / 忘记」调用艾宾浩斯算法安排下次复习。
+ * 复习页 ViewModel：生成当日复习队列，按“一次一个单词”的答题流程推进，
+ * 并根据「记住 / 忘记」调用艾宾浩斯算法安排下次复习。
  */
 public class ReviewViewModel extends AndroidViewModel {
 
     private final WordRepository repository;
-    private final MutableLiveData<List<Word>> queue =
-            new MutableLiveData<>(Collections.emptyList());
+
+    /** 当前正在作答的单词。 */
+    private final MutableLiveData<Word> currentWord = new MutableLiveData<>();
+    /** 当前第几个（从 1 开始）与队列总数，用于进度展示。 */
+    private final MutableLiveData<Integer> currentIndex = new MutableLiveData<>(0);
+    private final MutableLiveData<Integer> totalCount = new MutableLiveData<>(0);
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
+    /** 队列为空或全部答完。 */
+    private final MutableLiveData<Boolean> finished = new MutableLiveData<>(true);
     private final MutableLiveData<String> message = new MutableLiveData<>();
+
+    private final List<Word> queue = new ArrayList<>();
+    private int index = 0;
+    private boolean answering = false;
 
     public ReviewViewModel(@NonNull Application application) {
         super(application);
         repository = WordRepository.getInstance(application);
     }
 
-    public LiveData<List<Word>> getQueue() {
-        return queue;
+    public LiveData<Word> getCurrentWord() {
+        return currentWord;
+    }
+
+    public LiveData<Integer> getCurrentIndex() {
+        return currentIndex;
+    }
+
+    public LiveData<Integer> getTotalCount() {
+        return totalCount;
     }
 
     public LiveData<Boolean> isLoading() {
         return loading;
+    }
+
+    public LiveData<Boolean> getFinished() {
+        return finished;
     }
 
     public LiveData<String> getMessage() {
@@ -46,12 +69,15 @@ public class ReviewViewModel extends AndroidViewModel {
 
     /** 生成当日复习队列：先取待复习记录，再用 {@link ReviewScheduler} 算法筛出已到期的。 */
     public void loadQueue() {
+        loading.setValue(true);
         final long now = System.currentTimeMillis();
         repository.getPendingReviewRecords(records -> {
             List<ReviewRecord> dueRecords = ReviewScheduler.buildDailyQueue(records, now);
             if (dueRecords.isEmpty()) {
+                queue.clear();
+                index = 0;
                 loading.setValue(false);
-                queue.setValue(Collections.emptyList());
+                publish();
                 return;
             }
             final Map<Long, Long> dueTimeByWord = new HashMap<>();
@@ -61,29 +87,32 @@ public class ReviewViewModel extends AndroidViewModel {
                 dueTimeByWord.put(record.getWordId(), record.getNextReviewTime());
             }
             repository.getWordsByIds(wordIds, words -> {
-                List<Word> ordered = new ArrayList<>();
+                queue.clear();
                 if (words != null) {
                     Collections.sort(words, (left, right) -> Long.compare(
                             dueTimeByWord.get(left.getId()), dueTimeByWord.get(right.getId())));
-                    ordered.addAll(words);
+                    queue.addAll(words);
                 }
+                index = 0;
                 loading.setValue(false);
-                queue.setValue(ordered);
+                publish();
             });
         });
     }
 
-    /**
-     * 记录一次复习结果：更新当前待复习记录，并按艾宾浩斯算法生成下一次复习记录。
-     *
-     * @param result {@link ReviewRecord#RESULT_KNOWN} 或 {@link ReviewRecord#RESULT_FORGOT}
-     */
-    public void review(Word word, int result) {
+    /** 作答：记住 {@link ReviewRecord#RESULT_KNOWN} / 忘记 {@link ReviewRecord#RESULT_FORGOT}。 */
+    public void answer(int result) {
+        Word word = currentWord.getValue();
+        if (word == null || answering) {
+            return;
+        }
+        answering = true;
         repository.getReviewRecordsForWord(word.getId(), records -> {
             ReviewRecord pending = findPending(records);
             if (pending == null) {
+                // 没有待复习记录时直接跳到下一个，避免卡住
                 message.setValue("「" + word.getWord() + "」没有待复习记录");
-                loadQueue();
+                advance();
                 return;
             }
 
@@ -97,18 +126,34 @@ public class ReviewViewModel extends AndroidViewModel {
             pending.setReviewedAt(now);
             repository.updateReviewRecord(pending, ignored ->
                     // 2. 按算法生成下一次待复习记录
-                    repository.insertReviewRecord(ReviewRecord.pending(word.getId(), newStage, nextTime), recordId -> {
-                        String label = result == ReviewRecord.RESULT_KNOWN ? "记住了" : "忘记了";
-                        message.setValue("「" + word.getWord() + "」" + label
-                                + "，下次复习：" + formatTime(nextTime));
-                        // 3. 到达最后阶段视为已掌握
-                        if (ReviewScheduler.isMasteredStage(newStage)) {
-                            word.setMemoryState(Word.STATE_MASTERED);
-                            repository.updateWord(word, updated -> { });
-                        }
-                        loadQueue();
-                    }));
+                    repository.insertReviewRecord(
+                            ReviewRecord.pending(word.getId(), newStage, nextTime), recordId -> {
+                                String label = result == ReviewRecord.RESULT_KNOWN ? "记住了" : "忘记了";
+                                message.setValue("「" + word.getWord() + "」" + label
+                                        + "，下次复习：" + formatTime(nextTime));
+                                // 3. 到达最后阶段视为已掌握
+                                if (ReviewScheduler.isMasteredStage(newStage)) {
+                                    word.setMemoryState(Word.STATE_MASTERED);
+                                    repository.updateWord(word, updated -> { });
+                                }
+                                advance();
+                            }));
         });
+    }
+
+    /** 进入下一个单词；全部答完则展示空态。 */
+    private void advance() {
+        index++;
+        answering = false;
+        publish();
+    }
+
+    private void publish() {
+        boolean done = queue.isEmpty() || index >= queue.size();
+        totalCount.setValue(queue.size());
+        currentIndex.setValue(done ? queue.size() : index + 1);
+        finished.setValue(done);
+        currentWord.setValue(done ? null : queue.get(index));
     }
 
     private ReviewRecord findPending(List<ReviewRecord> records) {

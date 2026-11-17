@@ -56,4 +56,19 @@
     <string name="review_empty">今天没有需要复习的单词，去添加一些新单词吧</string>
     <string name="btn_remember">记住了</string>
     <string name="btn_forget">忘记了</string>
+
+    <!-- 实验6：复习答题流程 -->
+    <string name="review_progress">第 %1$d / %2$d 个</string>
+    <string name="review_progress_default">今日复习队列</string>
+    <string name="review_finished">本轮复习完成！今天没有更多待复习单词了</string>
+
+    <!-- 实验7前期：词库导入 -->
+    <string name="settings_import_section">词库导入</string>
+    <string name="import_idle">支持 JSON 词库：根数组或 {\"words\":[...]}</string>
+    <string name="btn_import_asset">导入内置词库（assets）</string>
+    <string name="btn_import_file">从 JSON 文件导入</string>
+    <string name="import_reading">正在读取词库…</string>
+    <string name="import_progress">导入中 %1$d / %2$d</string>
+    <string name="import_done">已导入 %1$d 个单词</string>
+    <string name="import_failed">导入失败：%1$s</string>
 </resources>

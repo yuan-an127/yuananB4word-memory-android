@@ -10,20 +10,26 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButton;
 
 /**
- * 复习测试页：展示艾宾浩斯算法生成的当日复习队列，
- * 用户点击「记住了 / 忘记了」后由算法计算下一次复习时间。
+ * 复习测试页：一次展示一个待复习单词，用户选择「记住了 / 忘记了」后，
+ * 由艾宾浩斯算法更新复习记录并切换到下一个单词；队列为空时展示空态。
  */
-public class ReviewFragment extends Fragment implements ReviewAdapter.OnReviewActionListener {
+public class ReviewFragment extends Fragment {
 
     private ReviewViewModel viewModel;
-    private ReviewAdapter adapter;
-    private View loading;
+
+    private TextView tvProgress;
+    private TextView tvWord;
+    private TextView tvMeaning;
     private TextView tvEmpty;
-    private RecyclerView rvQueue;
+    private View quizGroup;
+    private View loading;
+
+    private MaterialButton btnRemember;
+    private MaterialButton btnForget;
 
     public ReviewFragment() {
         super(R.layout.fragment_review);
@@ -35,25 +41,27 @@ public class ReviewFragment extends Fragment implements ReviewAdapter.OnReviewAc
 
         viewModel = new ViewModelProvider(this).get(ReviewViewModel.class);
 
-        rvQueue = view.findViewById(R.id.rvReviewQueue);
-        loading = view.findViewById(R.id.pbReviewLoading);
+        tvProgress = view.findViewById(R.id.tvReviewProgress);
+        tvWord = view.findViewById(R.id.tvReviewWord);
+        tvMeaning = view.findViewById(R.id.tvReviewMeaning);
         tvEmpty = view.findViewById(R.id.tvReviewEmpty);
+        quizGroup = view.findViewById(R.id.quizGroup);
+        loading = view.findViewById(R.id.pbReviewLoading);
+        btnRemember = view.findViewById(R.id.btnRemember);
+        btnForget = view.findViewById(R.id.btnForget);
 
-        adapter = new ReviewAdapter(this);
-        rvQueue.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvQueue.setAdapter(adapter);
+        btnRemember.setOnClickListener(v -> viewModel.answer(ReviewRecord.RESULT_KNOWN));
+        btnForget.setOnClickListener(v -> viewModel.answer(ReviewRecord.RESULT_FORGOT));
 
-        viewModel.getQueue().observe(getViewLifecycleOwner(), words -> {
-            adapter.submitList(words);
-            boolean empty = words == null || words.isEmpty();
-            tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-            rvQueue.setVisibility(empty ? View.GONE : View.VISIBLE);
+        viewModel.getCurrentWord().observe(getViewLifecycleOwner(), word -> {
+            tvWord.setText(word == null ? "" : word.getWord());
+            tvMeaning.setText(word == null ? "" : word.getMeaning());
+            updateUi();
         });
-
-        viewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> {
-            boolean show = Boolean.TRUE.equals(isLoading);
-            loading.setVisibility(show ? View.VISIBLE : View.GONE);
-        });
+        viewModel.getCurrentIndex().observe(getViewLifecycleOwner(), index -> updateUi());
+        viewModel.getTotalCount().observe(getViewLifecycleOwner(), total -> updateUi());
+        viewModel.getFinished().observe(getViewLifecycleOwner(), finished -> updateUi());
+        viewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> updateUi());
 
         viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (!TextUtils.isEmpty(message)) {
@@ -67,19 +75,42 @@ public class ReviewFragment extends Fragment implements ReviewAdapter.OnReviewAc
     @Override
     public void onResume() {
         super.onResume();
-        // 从别的页面回来时刷新队列（可能刚新增了单词）
-        if (viewModel != null) {
+        // 上一轮已经答完时，回到页面自动重新生成队列（可能刚导入了词库/新增了单词）
+        if (viewModel != null
+                && Boolean.TRUE.equals(viewModel.getFinished().getValue())
+                && !Boolean.TRUE.equals(viewModel.isLoading().getValue())) {
             viewModel.loadQueue();
         }
     }
 
-    @Override
-    public void onRemember(Word word) {
-        viewModel.review(word, ReviewRecord.RESULT_KNOWN);
-    }
+    private void updateUi() {
+        boolean isLoading = Boolean.TRUE.equals(viewModel.isLoading().getValue());
+        boolean isFinished = Boolean.TRUE.equals(viewModel.getFinished().getValue());
+        Word word = viewModel.getCurrentWord().getValue();
+        Integer index = viewModel.getCurrentIndex().getValue();
+        Integer total = viewModel.getTotalCount().getValue();
+        int currentIndex = index == null ? 0 : index;
+        int totalCount = total == null ? 0 : total;
 
-    @Override
-    public void onForget(Word word) {
-        viewModel.review(word, ReviewRecord.RESULT_FORGOT);
+        loading.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+
+        boolean showQuiz = !isLoading && !isFinished && word != null;
+        quizGroup.setVisibility(showQuiz ? View.VISIBLE : View.GONE);
+        btnRemember.setEnabled(showQuiz);
+        btnForget.setEnabled(showQuiz);
+
+        boolean showEmpty = !isLoading && !showQuiz;
+        tvEmpty.setVisibility(showEmpty ? View.VISIBLE : View.GONE);
+        if (showEmpty) {
+            tvEmpty.setText(totalCount > 0 ? R.string.review_finished : R.string.review_empty);
+        }
+
+        if (showQuiz) {
+            tvProgress.setText(getString(R.string.review_progress, currentIndex, totalCount));
+        } else if (isFinished && totalCount > 0) {
+            tvProgress.setText(getString(R.string.review_progress, totalCount, totalCount));
+        } else {
+            tvProgress.setText(R.string.review_progress_default);
+        }
     }
 }
