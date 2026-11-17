@@ -1,12 +1,17 @@
 package com.zsy.wordmemoryapp;
 
 import android.content.Context;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -17,20 +22,33 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 设置页：空 UI 为主，保留实验 2 的 DeepSeek API / Room 数据库调试入口。
+ * 设置页：词库导入（实验7前期）+ DeepSeek / Room 调试入口。
  */
 public class SettingsFragment extends Fragment {
 
     private static final String TAG = "DeepSeekTest";
     private static final String DB_TAG = "WordDbTest";
+    private static final String IMPORT_TAG = "WordImport";
 
     private final DeepSeekApi deepSeekApi = new DeepSeekApi();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private TextView tvTestResult;
     private TextView tvDbResult;
+    private TextView tvImportProgress;
     private Button btnTestConnection;
     private Button btnTestDb;
+    private Button btnImportAsset;
+    private Button btnImportFile;
+    private ProgressBar pbImport;
+
+    /** 系统文件选择器：读取本地 JSON 词库（SAF 授权，无需存储权限）。 */
+    private final ActivityResultLauncher<String[]> openJsonLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) {
+                    importFromUri(uri);
+                }
+            });
 
     public SettingsFragment() {
         super(R.layout.fragment_settings);
@@ -42,11 +60,18 @@ public class SettingsFragment extends Fragment {
 
         tvTestResult = view.findViewById(R.id.tvTestResult);
         tvDbResult = view.findViewById(R.id.tvDbResult);
+        tvImportProgress = view.findViewById(R.id.tvImportProgress);
+        pbImport = view.findViewById(R.id.pbImport);
         btnTestConnection = view.findViewById(R.id.btnTestConnection);
         btnTestDb = view.findViewById(R.id.btnTestDb);
+        btnImportAsset = view.findViewById(R.id.btnImportAsset);
+        btnImportFile = view.findViewById(R.id.btnImportFile);
 
         btnTestConnection.setOnClickListener(v -> testDeepSeekConnection());
         btnTestDb.setOnClickListener(v -> testDatabase());
+        btnImportAsset.setOnClickListener(v -> importFromAssets());
+        btnImportFile.setOnClickListener(v ->
+                openJsonLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
     }
 
     @Override
@@ -54,6 +79,76 @@ public class SettingsFragment extends Fragment {
         super.onDestroy();
         executor.shutdownNow();
     }
+
+    // ==================== 词库导入 ====================
+
+    private void importFromAssets() {
+        final Context appContext = requireContext().getApplicationContext();
+        setImporting(true);
+        tvImportProgress.setText(R.string.import_reading);
+        executor.execute(() -> {
+            try {
+                List<Word> words = WordBankImporter.readFromAssets(
+                        appContext, WordBankImporter.DEFAULT_ASSET);
+                Log.i(IMPORT_TAG, "读取内置词库成功：" + words.size() + " 个单词");
+                startImport(appContext, words);
+            } catch (Exception e) {
+                postImportError(e);
+            }
+        });
+    }
+
+    private void importFromUri(@NonNull Uri uri) {
+        final Context appContext = requireContext().getApplicationContext();
+        setImporting(true);
+        tvImportProgress.setText(R.string.import_reading);
+        executor.execute(() -> {
+            try {
+                List<Word> words = WordBankImporter.readFromUri(appContext, uri);
+                Log.i(IMPORT_TAG, "读取所选文件成功：" + words.size() + " 个单词");
+                startImport(appContext, words);
+            } catch (Exception e) {
+                postImportError(e);
+            }
+        });
+    }
+
+    /** 调用 Repository 批量写入 Room，并在主线程更新进度。 */
+    private void startImport(Context appContext, List<Word> words) {
+        WordRepository.getInstance(appContext).importWords(words,
+                (done, total) -> postToUi(() -> {
+                    tvImportProgress.setText(getString(R.string.import_progress, done, total));
+                    pbImport.setProgress(total == 0 ? 0 : done * 100 / total);
+                }),
+                success -> postToUi(() -> {
+                    setImporting(false);
+                    tvImportProgress.setText(getString(R.string.import_done, success));
+                    Toast.makeText(requireContext(),
+                            getString(R.string.import_done, success), Toast.LENGTH_SHORT).show();
+                }));
+    }
+
+    private void postImportError(Exception e) {
+        Log.e(IMPORT_TAG, "词库导入失败", e);
+        final String reason = e.getMessage() == null ? e.toString() : e.getMessage();
+        postToUi(() -> {
+            setImporting(false);
+            tvImportProgress.setText(getString(R.string.import_failed, reason));
+            Toast.makeText(requireContext(),
+                    getString(R.string.import_failed, reason), Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void setImporting(boolean importing) {
+        pbImport.setVisibility(importing ? View.VISIBLE : View.GONE);
+        if (importing) {
+            pbImport.setProgress(0);
+        }
+        btnImportAsset.setEnabled(!importing);
+        btnImportFile.setEnabled(!importing);
+    }
+
+    // ==================== DeepSeek API 调试 ====================
 
     /** 【测试连接】按钮：在子线程请求 DeepSeek，把结果写回 TextView，同时打印 Logcat。 */
     private void testDeepSeekConnection() {
@@ -88,6 +183,8 @@ public class SettingsFragment extends Fragment {
             });
         });
     }
+
+    // ==================== Room 数据库调试 ====================
 
     /**
      * 【测试数据库】按钮：插入示例单词与艾宾浩斯复习记录，查询待复习单词，

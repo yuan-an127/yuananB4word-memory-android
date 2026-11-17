@@ -1,0 +1,29 @@
+{
+  "words": [
+    { "word": "abandon", "meaning": "v. 放弃；抛弃", "difficulty": 3 },
+    { "word": "benefit", "meaning": "n. 利益；好处", "difficulty": 2 },
+    { "word": "candidate", "meaning": "n. 候选人", "difficulty": 3 },
+    { "word": "dedicate", "meaning": "v. 奉献；致力于", "difficulty": 4 },
+    { "word": "efficient", "meaning": "adj. 高效的", "difficulty": 2 },
+    { "word": "fragile", "meaning": "adj. 脆弱的", "difficulty": 3 },
+    { "word": "generate", "meaning": "v. 产生；生成", "difficulty": 2 },
+    { "word": "hesitate", "meaning": "v. 犹豫", "difficulty": 3 },
+    { "word": "illustrate", "meaning": "v. 说明；举例", "difficulty": 3 },
+    { "word": "justify", "meaning": "v. 证明…正当", "difficulty": 4 },
+    { "word": "keen", "meaning": "adj. 热衷的；敏锐的", "difficulty": 3 },
+    { "word": "legacy", "meaning": "n. 遗产；遗留", "difficulty": 4 },
+    { "word": "modify", "meaning": "v. 修改；调整", "difficulty": 3 },
+    { "word": "neglect", "meaning": "v. 忽视；疏忽", "difficulty": 3 },
+    { "word": "obtain", "meaning": "v. 获得", "difficulty": 2 },
+    { "word": "persuade", "meaning": "v. 说服", "difficulty": 3 },
+    { "word": "qualify", "meaning": "v. 使合格", "difficulty": 4 },
+    { "word": "resilient", "meaning": "adj. 有韧性的", "difficulty": 4 },
+    { "word": "sustain", "meaning": "v. 维持；支撑", "difficulty": 4 },
+    { "word": "tolerate", "meaning": "v. 忍受；容忍", "difficulty": 3 },
+    { "word": "unique", "meaning": "adj. 独特的", "difficulty": 2 },
+    { "word": "vivid", "meaning": "adj. 生动的", "difficulty": 3 },
+    { "word": "witness", "meaning": "n. 目击者；v. 见证", "difficulty": 3 },
+    { "word": "yield", "meaning": "v. 屈服；产出", "difficulty": 4 },
+    { "word": "zone", "meaning": "n. 区域；地带", "difficulty": 1 }
+  ]
+}

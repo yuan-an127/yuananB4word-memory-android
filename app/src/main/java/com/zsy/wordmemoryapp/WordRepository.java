@@ -3,6 +3,7 @@ package com.zsy.wordmemoryapp;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
@@ -191,6 +192,40 @@ public class WordRepository {
         ioExecutor.execute(() -> {
             final List<ReviewRecord> records = wordDao.getPendingReviewRecords();
             postToMain(() -> callback.onResult(records));
+        });
+    }
+
+    /** 词库批量导入进度回调（主线程）。 */
+    public interface ImportProgress {
+        void onProgress(int done, int total);
+    }
+
+    /**
+     * 批量导入单词：逐条写入 Room，同时为每个单词生成首条待复习记录。
+     * 单条失败不影响整体导入。
+     *
+     * @param callback 导入成功的单词数量
+     */
+    public void importWords(@NonNull List<Word> words, ImportProgress progress, Callback<Integer> callback) {
+        ioExecutor.execute(() -> {
+            int total = words.size();
+            int success = 0;
+            for (int i = 0; i < total; i++) {
+                try {
+                    long wordId = wordDao.insertWord(words.get(i));
+                    if (wordId > 0) {
+                        wordDao.insertReviewRecord(
+                                ReviewRecord.pending(wordId, 0, System.currentTimeMillis()));
+                        success++;
+                    }
+                } catch (Exception e) {
+                    Log.w("WordRepository", "导入单词失败：" + words.get(i).getWord(), e);
+                }
+                final int done = i + 1;
+                postToMain(() -> progress.onProgress(done, total));
+            }
+            final int result = success;
+            postToMain(() -> callback.onResult(result));
         });
     }
 
