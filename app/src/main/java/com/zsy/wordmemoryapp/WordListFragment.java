@@ -23,7 +23,8 @@ import java.util.List;
  * 新增单词也走详情页表单（wordId = -1）。
  *
  * <p>数据链路：Room -> WordRepository -> WordViewModel(LiveData) -> Fragment。
- * 观察 LiveData 即可在数据变化时自动刷新界面；首次读取完成前展示 Loading UI。</p>
+ * 观察 LiveData 即可在数据变化时自动刷新界面；首次读取完成前展示 Loading UI，
+ * 查询失败时展示错误态与重试按钮。</p>
  */
 public class WordListFragment extends Fragment implements WordAdapter.OnWordActionListener {
 
@@ -34,9 +35,12 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
     private TextView tvEmpty;
     private RecyclerView rvWords;
     private View loadingGroup;
+    private View errorGroup;
+    private TextView tvListError;
 
-    /** 当前是否处于加载中，以及最近一次拿到的单词列表，用于统一决定三种状态的显示。 */
+    /** 当前是否处于加载中、错误信息与最近一次拿到的单词列表，用于统一决定四种状态。 */
     private boolean loading = true;
+    private String errorText;
     private List<Word> latestWords;
 
     public WordListFragment() {
@@ -53,13 +57,17 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
         tvEmpty = view.findViewById(R.id.tvEmpty);
         rvWords = view.findViewById(R.id.rvWords);
         loadingGroup = view.findViewById(R.id.loadingGroup);
+        errorGroup = view.findViewById(R.id.errorGroup);
+        tvListError = view.findViewById(R.id.tvListError);
         MaterialButton btnNewWord = view.findViewById(R.id.btnNewWord);
+        MaterialButton btnRetry = view.findViewById(R.id.btnRetry);
 
         adapter = new WordAdapter(this);
         rvWords.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvWords.setAdapter(adapter);
 
         btnNewWord.setOnClickListener(v -> openDetail(WordDetailFragment.NEW_WORD_ID));
+        btnRetry.setOnClickListener(v -> viewModel.retry());
 
         // 加载状态：数据库首次读取完成前显示 Loading
         viewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> {
@@ -70,6 +78,12 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
         // 观察数据库：新增/删除/修改后 Room 会自动推送最新数据
         viewModel.getAllWords().observe(getViewLifecycleOwner(), words -> {
             latestWords = words;
+            renderContent();
+        });
+
+        // 错误态：查询失败时展示错误信息与重试
+        viewModel.getError().observe(getViewLifecycleOwner(), error -> {
+            errorText = error;
             renderContent();
         });
 
@@ -84,12 +98,21 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
         viewModel.refreshDueWords();
     }
 
-    /** 统一控制三种状态：加载中 / 有数据 / 空列表。 */
+    /** 统一控制四种状态：加载中 / 有数据 / 空列表 / 错误。 */
     private void renderContent() {
+        boolean hasError = !TextUtils.isEmpty(errorText);
         boolean isEmpty = latestWords == null || latestWords.isEmpty();
-        loadingGroup.setVisibility(loading ? View.VISIBLE : View.GONE);
-        rvWords.setVisibility(!loading && !isEmpty ? View.VISIBLE : View.GONE);
-        tvEmpty.setVisibility(!loading && isEmpty ? View.VISIBLE : View.GONE);
+
+        errorGroup.setVisibility(hasError ? View.VISIBLE : View.GONE);
+        if (hasError) {
+            tvListError.setText(errorText);
+        }
+
+        boolean showLoading = !hasError && loading;
+        loadingGroup.setVisibility(showLoading ? View.VISIBLE : View.GONE);
+        rvWords.setVisibility(!hasError && !loading && !isEmpty ? View.VISIBLE : View.GONE);
+        tvEmpty.setVisibility(!hasError && !loading && isEmpty ? View.VISIBLE : View.GONE);
+
         if (adapter != null) {
             adapter.submitList(latestWords);
         }

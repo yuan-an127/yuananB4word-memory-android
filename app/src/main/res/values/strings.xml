@@ -71,4 +71,44 @@
     <string name="import_progress">导入中 %1$d / %2$d</string>
     <string name="import_done">已导入 %1$d 个单词</string>
     <string name="import_failed">导入失败：%1$s</string>
+
+    <!-- 通用 -->
+    <string name="retry">重试</string>
+
+    <!-- 存储权限与降级 -->
+    <string name="storage_permission_title">需要存储权限</string>
+    <string name="storage_permission_rationale">读取本地 JSON 词库需要存储权限，是否现在申请？</string>
+    <string name="storage_permission_request">去申请</string>
+    <string name="storage_permission_use_asset">改用内置词库</string>
+    <string name="storage_permission_denied_title">权限被拒绝</string>
+    <string name="storage_permission_denied_message">没有存储权限，无法读取本地文件。可以改用内置词库（assets/word_bank.json）完成导入。</string>
+    <string name="storage_permission_denied_hint">未授予存储权限，已降级为内置词库导入</string>
+    <string name="storage_permission_import_asset">导入内置词库</string>
+    <string name="storage_permission_cancel">取消</string>
+
+    <!-- 伴生模块 P3：通知提醒 -->
+    <string name="settings_companion_section">伴生模块</string>
+    <string name="companion_open">打开复习提醒中心</string>
+    <string name="companion_title">复习提醒中心</string>
+    <string name="companion_desc">伴生模块 P3：通过 WorkManager 定时提醒复习，通知渠道为「复习提醒」。</string>
+    <string name="companion_channel_label">通知权限</string>
+    <string name="companion_request_permission">申请通知权限</string>
+    <string name="companion_permission_granted">通知权限：已授予，提醒可正常展示</string>
+    <string name="companion_permission_denied">通知权限：被拒绝，提醒将无法展示（可去系统设置开启）</string>
+    <string name="companion_schedule_label">定时任务</string>
+    <string name="companion_schedule_on">每日复习提醒：已开启</string>
+    <string name="companion_schedule_off">每日复习提醒：未开启</string>
+    <string name="companion_schedule_on_action">开启每日提醒</string>
+    <string name="companion_schedule_off_action">关闭每日提醒</string>
+    <string name="companion_test_notification">立即触发一次提醒</string>
+    <string name="companion_back">返回</string>
+    <string name="companion_scheduled">已开启每日复习提醒</string>
+    <string name="companion_cancelled">已关闭每日复习提醒</string>
+    <string name="companion_test_triggered">已触发一次提醒任务（稍后查看通知）</string>
+
+    <string name="notification_channel_name">复习提醒</string>
+    <string name="notification_channel_desc">每天提醒你完成待复习单词</string>
+    <string name="notification_title">单词记忆 · 复习提醒</string>
+    <string name="notification_content_due">今天有 %1$d 个单词需要复习，点击开始</string>
+    <string name="notification_content_idle">今天没有待复习单词，去添加一些新单词吧</string>
 </resources>

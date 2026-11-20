@@ -29,7 +29,7 @@
         android:text="@string/due_empty"
         android:textSize="14sp" />
 
-    <!-- 内容区：列表 / 加载中 / 空状态 三选一 -->
+    <!-- 内容区：列表 / 加载中 / 空状态 / 错误状态 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -75,6 +75,31 @@
             android:text="@string/word_list_empty"
             android:textSize="15sp"
             android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/errorGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvListError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetry"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/retry" />
+        </LinearLayout>
 
     </FrameLayout>
 

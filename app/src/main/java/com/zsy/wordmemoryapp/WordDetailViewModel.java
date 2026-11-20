@@ -7,8 +7,11 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * 单词详情页的 ViewModel：负责按 id 读取单词，以及新增 / 编辑 / 删除的持久化。
+ * ViewModel 销毁后异步回调直接丢弃，避免持已销毁界面的引用造成泄漏。
  */
 public class WordDetailViewModel extends AndroidViewModel {
 
@@ -18,9 +21,17 @@ public class WordDetailViewModel extends AndroidViewModel {
     /** 保存或删除成功后置为 true，界面据此返回列表。 */
     private final MutableLiveData<Boolean> done = new MutableLiveData<>();
 
+    private final AtomicBoolean cancelled = new AtomicBoolean(false);
+
     public WordDetailViewModel(@NonNull Application application) {
         super(application);
         repository = WordRepository.getInstance(application);
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        cancelled.set(true);
     }
 
     public LiveData<Word> getWord() {
@@ -40,7 +51,21 @@ public class WordDetailViewModel extends AndroidViewModel {
         if (wordId <= 0) {
             return;
         }
-        repository.getWordById(wordId, loaded -> word.setValue(loaded));
+        repository.getWordById(wordId, new WordRepository.Callback<Word>() {
+            @Override
+            public void onResult(Word loaded) {
+                if (!cancelled.get()) {
+                    word.setValue(loaded);
+                }
+            }
+
+            @Override
+            public void onError(Throwable e) {
+                if (!cancelled.get()) {
+                    message.setValue("单词加载失败：" + e.getMessage());
+                }
+            }
+        });
     }
 
     /** 保存：wordId > 0 为更新，否则为新增（同时生成首条复习记录）。 */
@@ -48,17 +73,42 @@ public class WordDetailViewModel extends AndroidViewModel {
         Word newWord = new Word(wordText, meaning, difficulty, memoryState);
         if (wordId > 0) {
             newWord.setId(wordId);
-            repository.updateWord(newWord, ignored -> {
-                message.setValue("已保存修改：" + wordText);
-                done.setValue(true);
+            repository.updateWord(newWord, new WordRepository.Callback<Integer>() {
+                @Override
+                public void onResult(Integer ignored) {
+                    if (!cancelled.get()) {
+                        message.setValue("已保存修改：" + wordText);
+                        done.setValue(true);
+                    }
+                }
+
+                @Override
+                public void onError(Throwable e) {
+                    if (!cancelled.get()) {
+                        message.setValue("保存失败：" + e.getMessage());
+                    }
+                }
             });
         } else {
-            repository.insertWordWithFirstReview(newWord, id -> {
-                if (id != null && id > 0) {
-                    message.setValue("已添加：" + wordText);
-                    done.setValue(true);
-                } else {
-                    message.setValue("保存失败：" + wordText);
+            repository.insertWordWithFirstReview(newWord, new WordRepository.Callback<Long>() {
+                @Override
+                public void onResult(Long id) {
+                    if (cancelled.get()) {
+                        return;
+                    }
+                    if (id != null && id > 0) {
+                        message.setValue("已添加：" + wordText);
+                        done.setValue(true);
+                    } else {
+                        message.setValue("保存失败：" + wordText);
+                    }
+                }
+
+                @Override
+                public void onError(Throwable e) {
+                    if (!cancelled.get()) {
+                        message.setValue("保存失败：" + e.getMessage());
+                    }
                 }
             });
         }
@@ -66,9 +116,21 @@ public class WordDetailViewModel extends AndroidViewModel {
 
     /** 删除单词，关联的复习记录会级联删除。 */
     public void delete(Word word) {
-        repository.deleteWord(word, ignored -> {
-            message.setValue("已删除：" + word.getWord());
-            done.setValue(true);
+        repository.deleteWord(word, new WordRepository.Callback<Integer>() {
+            @Override
+            public void onResult(Integer ignored) {
+                if (!cancelled.get()) {
+                    message.setValue("已删除：" + word.getWord());
+                    done.setValue(true);
+                }
+            }
+
+            @Override
+            public void onError(Throwable e) {
+                if (!cancelled.get()) {
+                    message.setValue("删除失败：" + e.getMessage());
+                }
+            }
         });
     }
 }
