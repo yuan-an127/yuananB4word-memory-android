@@ -18,6 +18,24 @@
             android:textSize="22sp"
             android:textStyle="bold" />
 
+        <!-- 伴生模块入口 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/settings_companion_section"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenCompanion"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/companion_open" />
+
+        <!-- 词库导入 -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

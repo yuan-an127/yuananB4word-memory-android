@@ -1,7 +1,11 @@
 package com.zsy.wordmemoryapp;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -14,15 +18,20 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+
+import com.google.android.material.button.MaterialButton;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
- * 设置页：词库导入（实验7前期）+ DeepSeek / Room 调试入口。
+ * 设置页：伴生模块入口、词库导入（含存储权限申请与拒绝降级）、DeepSeek / Room 调试。
  */
 public class SettingsFragment extends Fragment {
 
@@ -32,6 +41,9 @@ public class SettingsFragment extends Fragment {
 
     private final DeepSeekApi deepSeekApi = new DeepSeekApi();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    /** 正在执行的词库文件读取任务，页面销毁时取消，避免回调泄漏。 */
+    private Future<?> importTask;
 
     private TextView tvTestResult;
     private TextView tvDbResult;
@@ -47,6 +59,16 @@ public class SettingsFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) {
                     importFromUri(uri);
+                }
+            });
+
+    /** Android 12 及以下的存储读取权限申请；被拒绝时降级为内置词库导入。 */
+    private final ActivityResultLauncher<String> storagePermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    openJsonLauncher.launch(new String[]{"application/json", "text/plain", "*/*"});
+                } else {
+                    showPermissionDeniedFallback();
                 }
             });
 
@@ -66,27 +88,74 @@ public class SettingsFragment extends Fragment {
         btnTestDb = view.findViewById(R.id.btnTestDb);
         btnImportAsset = view.findViewById(R.id.btnImportAsset);
         btnImportFile = view.findViewById(R.id.btnImportFile);
+        MaterialButton btnOpenCompanion = view.findViewById(R.id.btnOpenCompanion);
 
         btnTestConnection.setOnClickListener(v -> testDeepSeekConnection());
         btnTestDb.setOnClickListener(v -> testDatabase());
         btnImportAsset.setOnClickListener(v -> importFromAssets());
-        btnImportFile.setOnClickListener(v ->
-                openJsonLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
+        btnImportFile.setOnClickListener(v -> requestStoragePermissionThenPickFile());
+        btnOpenCompanion.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CompanionActivity.class)));
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (importTask != null) {
+            importTask.cancel(true);
+        }
         executor.shutdownNow();
     }
 
-    // ==================== 词库导入 ====================
+    // ==================== 词库导入：权限与降级 ====================
+
+    /** 选择本地文件前检查存储权限：Android 12 及以下需要 READ_EXTERNAL_STORAGE。 */
+    private void requestStoragePermissionThenPickFile() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S
+                && ContextCompat.checkSelfPermission(requireContext(),
+                Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+
+            if (shouldShowRequestPermissionRationale(Manifest.permission.READ_EXTERNAL_STORAGE)) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.storage_permission_title)
+                        .setMessage(R.string.storage_permission_rationale)
+                        .setPositiveButton(R.string.storage_permission_request,
+                                (dialog, which) -> storagePermissionLauncher.launch(
+                                        Manifest.permission.READ_EXTERNAL_STORAGE))
+                        .setNegativeButton(R.string.storage_permission_use_asset,
+                                (dialog, which) -> showPermissionDeniedFallback())
+                        .show();
+            } else {
+                storagePermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE);
+            }
+            return;
+        }
+        openJsonLauncher.launch(new String[]{"application/json", "text/plain", "*/*"});
+    }
+
+    /** 权限被拒绝的降级提示：改用内置词库导入。 */
+    private void showPermissionDeniedFallback() {
+        Log.w(IMPORT_TAG, "存储权限被拒绝，降级为内置词库导入");
+        tvImportProgress.setText(R.string.storage_permission_denied_hint);
+        if (!isAdded()) {
+            return;
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.storage_permission_denied_title)
+                .setMessage(R.string.storage_permission_denied_message)
+                .setPositiveButton(R.string.storage_permission_import_asset,
+                        (dialog, which) -> importFromAssets())
+                .setNegativeButton(R.string.storage_permission_cancel, null)
+                .show();
+    }
+
+    // ==================== 词库导入：读取与写入 ====================
 
     private void importFromAssets() {
         final Context appContext = requireContext().getApplicationContext();
         setImporting(true);
         tvImportProgress.setText(R.string.import_reading);
-        executor.execute(() -> {
+        importTask = executor.submit(() -> {
             try {
                 List<Word> words = WordBankImporter.readFromAssets(
                         appContext, WordBankImporter.DEFAULT_ASSET);
@@ -102,7 +171,7 @@ public class SettingsFragment extends Fragment {
         final Context appContext = requireContext().getApplicationContext();
         setImporting(true);
         tvImportProgress.setText(R.string.import_reading);
-        executor.execute(() -> {
+        importTask = executor.submit(() -> {
             try {
                 List<Word> words = WordBankImporter.readFromUri(appContext, uri);
                 Log.i(IMPORT_TAG, "读取所选文件成功：" + words.size() + " 个单词");
