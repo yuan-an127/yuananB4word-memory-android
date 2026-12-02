@@ -7,15 +7,15 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * 单词列表适配器：展示单词、释义、记忆状态，并提供“掌握 / 删除 / 点击进详情”事件。
+ * 单词列表适配器：使用 ListAdapter + DiffUtil，只刷新变化的条目，
+ * 避免 notifyDataSetChanged 造成的整表重绘，长列表滚动更流畅。
  */
-public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder> {
+public class WordAdapter extends ListAdapter<Word, WordAdapter.WordViewHolder> {
 
     public interface OnWordActionListener {
         void onWordClick(Word word);
@@ -25,16 +25,27 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
         void onDelete(Word word);
     }
 
-    private List<Word> words = new ArrayList<>();
+    private static final DiffUtil.ItemCallback<Word> DIFF_CALLBACK =
+            new DiffUtil.ItemCallback<Word>() {
+                @Override
+                public boolean areItemsTheSame(@NonNull Word oldItem, @NonNull Word newItem) {
+                    return oldItem.getId() == newItem.getId();
+                }
+
+                @Override
+                public boolean areContentsTheSame(@NonNull Word oldItem, @NonNull Word newItem) {
+                    return oldItem.getWord().equals(newItem.getWord())
+                            && oldItem.getMeaning().equals(newItem.getMeaning())
+                            && oldItem.getDifficulty() == newItem.getDifficulty()
+                            && oldItem.getMemoryState() == newItem.getMemoryState();
+                }
+            };
+
     private final OnWordActionListener listener;
 
     public WordAdapter(OnWordActionListener listener) {
+        super(DIFF_CALLBACK);
         this.listener = listener;
-    }
-
-    public void submitList(List<Word> newWords) {
-        words = newWords == null ? new ArrayList<>() : new ArrayList<>(newWords);
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -47,12 +58,7 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
 
     @Override
     public void onBindViewHolder(@NonNull WordViewHolder holder, int position) {
-        holder.bind(words.get(position), listener);
-    }
-
-    @Override
-    public int getItemCount() {
-        return words.size();
+        holder.bind(getItem(position), listener);
     }
 
     static class WordViewHolder extends RecyclerView.ViewHolder {

@@ -12,7 +12,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -192,8 +191,7 @@ public class SettingsFragment extends Fragment {
                 success -> postToUi(() -> {
                     setImporting(false);
                     tvImportProgress.setText(getString(R.string.import_done, success));
-                    Toast.makeText(requireContext(),
-                            getString(R.string.import_done, success), Toast.LENGTH_SHORT).show();
+                    UiUtils.showToast(requireContext(), getString(R.string.import_done, success));
                 }));
     }
 
@@ -203,8 +201,7 @@ public class SettingsFragment extends Fragment {
         postToUi(() -> {
             setImporting(false);
             tvImportProgress.setText(getString(R.string.import_failed, reason));
-            Toast.makeText(requireContext(),
-                    getString(R.string.import_failed, reason), Toast.LENGTH_LONG).show();
+            UiUtils.showToast(requireContext(), getString(R.string.import_failed, reason));
         });
     }
 

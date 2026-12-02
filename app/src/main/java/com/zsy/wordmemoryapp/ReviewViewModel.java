@@ -86,6 +86,10 @@ public class ReviewViewModel extends AndroidViewModel {
 
     /** 生成当日复习队列：先取待复习记录，再用 {@link ReviewScheduler} 算法筛出已到期的。 */
     public void loadQueue() {
+        if (answering) {
+            // 正在提交答题结果时不要重置队列，避免下标越界 / 结果丢失
+            return;
+        }
         loading.setValue(true);
         error.setValue(null);
         final long now = System.currentTimeMillis();
@@ -247,6 +251,13 @@ public class ReviewViewModel extends AndroidViewModel {
     }
 
     private void publish() {
+        // 边界保护：队列为 0 或答题过程中队列变化时不越界
+        if (index < 0) {
+            index = 0;
+        }
+        if (index > queue.size()) {
+            index = queue.size();
+        }
         boolean done = queue.isEmpty() || index >= queue.size();
         totalCount.setValue(queue.size());
         currentIndex.setValue(done ? queue.size() : index + 1);

@@ -5,7 +5,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -47,16 +46,16 @@ public class CompanionActivity extends AppCompatActivity {
         btnSchedule.setOnClickListener(v -> {
             ReminderScheduler.scheduleDaily(this);
             tvSchedule.setText(R.string.companion_schedule_on);
-            Toast.makeText(this, R.string.companion_scheduled, Toast.LENGTH_SHORT).show();
+            UiUtils.showToast(this, R.string.companion_scheduled);
         });
         btnCancel.setOnClickListener(v -> {
             ReminderScheduler.cancel(this);
             tvSchedule.setText(R.string.companion_schedule_off);
-            Toast.makeText(this, R.string.companion_cancelled, Toast.LENGTH_SHORT).show();
+            UiUtils.showToast(this, R.string.companion_cancelled);
         });
         btnTest.setOnClickListener(v -> {
             ReminderScheduler.runOnce(this);
-            Toast.makeText(this, R.string.companion_test_triggered, Toast.LENGTH_SHORT).show();
+            UiUtils.showToast(this, R.string.companion_test_triggered);
         });
         btnBack.setOnClickListener(v -> finish());
 

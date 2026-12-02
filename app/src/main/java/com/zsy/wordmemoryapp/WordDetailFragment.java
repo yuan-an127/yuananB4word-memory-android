@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -78,7 +77,7 @@ public class WordDetailFragment extends Fragment {
 
         viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (!TextUtils.isEmpty(message)) {
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                UiUtils.showToast(requireContext(), message);
             }
         });
 
