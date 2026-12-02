@@ -39,6 +39,11 @@
             android:label="@string/companion_title"
             android:parentActivityName=".MainActivity" />
 
+        <!-- 通知栏「稍后复习」接收器 -->
+        <receiver
+            android:name=".ReviewSnoozeReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

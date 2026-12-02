@@ -11,11 +11,7 @@
     <string name="title_settings">设置</string>
 
     <!-- 页面内容 -->
-    <string name="word_list_placeholder">列表 UI 待实现\n当前页面用于验证 Navigation 骨架</string>
-    <string name="btn_open_detail">查看单词详情</string>
-    <string name="word_detail_placeholder">详情 UI 待实现，这里展示从列表页传过来的参数：</string>
     <string name="btn_back_to_list">返回列表</string>
-    <string name="review_placeholder">复习测试页\n（UI 待实现，后续接入艾宾浩斯复习计划）</string>
     <string name="settings_db_section">Room 数据库调试</string>
     <string name="settings_api_section">DeepSeek API 调试</string>
     <string name="btn_test_connection">测试连接</string>
@@ -26,10 +22,8 @@
     <!-- 实验4：单词列表 / 数据持久化 -->
     <string name="hint_word">单词，例如 abandon</string>
     <string name="hint_meaning">释义，例如 v. 放弃；抛弃</string>
-    <string name="btn_add_word">添加单词</string>
     <string name="word_list_empty">还没有单词，先在上面添加一个吧</string>
     <string name="due_empty">待复习：0 个</string>
-    <string name="due_count">待复习：%1$d 个</string>
     <string name="due_count_with_names">待复习：%1$d 个（%2$s）</string>
     <string name="loading_words">正在加载单词…</string>
     <string name="btn_delete_word">删除</string>
@@ -111,4 +105,5 @@
     <string name="notification_title">单词记忆 · 复习提醒</string>
     <string name="notification_content_due">今天有 %1$d 个单词需要复习，点击开始</string>
     <string name="notification_content_idle">今天没有待复习单词，去添加一些新单词吧</string>
+    <string name="notification_action_snooze">稍后复习</string>
 </resources>

@@ -23,6 +23,8 @@ public final class NotificationHelper {
 
     public static final String CHANNEL_ID = "review_reminder";
     public static final int NOTIFICATION_ID = 1001;
+    /** 点击通知打开 App 并直接进入复习页。 */
+    public static final String EXTRA_OPEN_REVIEW = "extra_open_review";
 
     private NotificationHelper() {
     }
@@ -62,7 +64,14 @@ public final class NotificationHelper {
 
         Intent intent = new Intent(context, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra(EXTRA_OPEN_REVIEW, true);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        // 通知内按钮：稍后复习（把到期记录整体推迟，并关闭通知）
+        Intent snoozeIntent = new Intent(context, ReviewSnoozeReceiver.class)
+                .setAction(ReviewSnoozeReceiver.ACTION_SNOOZE);
+        PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(context, 1, snoozeIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String content = dueCount > 0
@@ -76,7 +85,9 @@ public final class NotificationHelper {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(content))
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .addAction(0, context.getString(R.string.notification_action_snooze),
+                        snoozePendingIntent);
 
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build());
@@ -84,5 +95,10 @@ public final class NotificationHelper {
         } catch (SecurityException e) {
             Log.e(TAG, "发送通知失败", e);
         }
+    }
+
+    /** 关闭提醒通知（「稍后复习」后调用）。 */
+    public static void cancel(Context context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
     }
 }

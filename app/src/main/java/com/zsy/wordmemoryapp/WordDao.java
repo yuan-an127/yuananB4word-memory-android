@@ -107,6 +107,11 @@ public interface WordDao {
     @Query("SELECT * FROM review_record_table WHERE review_result = 0 ORDER BY next_review_time ASC")
     List<ReviewRecord> getPendingReviewRecords();
 
+    /** 稍后复习：把所有已到期的待复习记录整体推迟到指定时间。 */
+    @Query("UPDATE review_record_table SET next_review_time = :until "
+            + "WHERE review_result = 0 AND next_review_time <= :now")
+    int deferDueReviews(long now, long until);
+
     /** 按 id 批量查询单词（复习队列拼装用）。 */
     @Query("SELECT * FROM word_table WHERE id IN (:ids)")
     List<Word> getWordsByIds(List<Long> ids);

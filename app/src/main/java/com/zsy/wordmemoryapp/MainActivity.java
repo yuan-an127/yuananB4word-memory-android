@@ -1,5 +1,6 @@
 package com.zsy.wordmemoryapp;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -36,6 +37,22 @@ public class MainActivity extends AppCompatActivity {
             NavController navController = navHostFragment.getNavController();
             // 底部导航与导航图联动：点击 tab 自动切换页面
             NavigationUI.setupWithNavController(bottomNav, navController);
+        }
+
+        // 从复习提醒通知进入时，直接切到「复习」页
+        if (getIntent() != null
+                && getIntent().getBooleanExtra(NotificationHelper.EXTRA_OPEN_REVIEW, false)) {
+            bottomNav.setSelectedItemId(R.id.reviewFragment);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null
+                && intent.getBooleanExtra(NotificationHelper.EXTRA_OPEN_REVIEW, false)) {
+            BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+            bottomNav.setSelectedItemId(R.id.reviewFragment);
         }
     }
 }
