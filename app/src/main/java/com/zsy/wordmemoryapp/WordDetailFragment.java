@@ -32,6 +32,10 @@ public class WordDetailFragment extends Fragment {
     private TextInputEditText etWord;
     private TextInputEditText etMeaning;
     private MaterialButton btnDelete;
+    private View pbDetailLoading;
+    private View detailErrorGroup;
+    private View detailFormGroup;
+    private TextView tvDetailError;
 
     private long wordId = NEW_WORD_ID;
     private Word currentWord;
@@ -54,6 +58,11 @@ public class WordDetailFragment extends Fragment {
         btnDelete = view.findViewById(R.id.btnDeleteWord);
         MaterialButton btnSave = view.findViewById(R.id.btnSave);
         MaterialButton btnBack = view.findViewById(R.id.btnBack);
+        pbDetailLoading = view.findViewById(R.id.pbDetailLoading);
+        detailErrorGroup = view.findViewById(R.id.detailErrorGroup);
+        detailFormGroup = view.findViewById(R.id.detailFormGroup);
+        tvDetailError = view.findViewById(R.id.tvDetailError);
+        MaterialButton btnDetailRetry = view.findViewById(R.id.btnDetailRetry);
 
         Bundle args = getArguments();
         wordId = args == null ? NEW_WORD_ID : args.getLong(ARG_WORD_ID, NEW_WORD_ID);
@@ -75,6 +84,11 @@ public class WordDetailFragment extends Fragment {
             etMeaning.setText(word.getMeaning());
         });
 
+        // 加载态 / 错误态：加载中隐藏表单，失败展示错误信息与重试
+        viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> renderState());
+        viewModel.getError().observe(getViewLifecycleOwner(), error -> renderState());
+        btnDetailRetry.setOnClickListener(v -> viewModel.load(wordId));
+
         viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             if (!TextUtils.isEmpty(message)) {
                 UiUtils.showToast(requireContext(), message);
@@ -91,6 +105,20 @@ public class WordDetailFragment extends Fragment {
         btnDelete.setOnClickListener(v -> confirmDelete());
         btnBack.setOnClickListener(v ->
                 NavHostFragment.findNavController(WordDetailFragment.this).navigateUp());
+    }
+
+    /** 统一渲染：加载中 / 错误 / 表单三态。 */
+    private void renderState() {
+        boolean isLoading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        String error = viewModel.getError().getValue();
+        boolean hasError = !TextUtils.isEmpty(error);
+
+        pbDetailLoading.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+        detailErrorGroup.setVisibility(hasError ? View.VISIBLE : View.GONE);
+        detailFormGroup.setVisibility(!isLoading && !hasError ? View.VISIBLE : View.GONE);
+        if (hasError) {
+            tvDetailError.setText(error);
+        }
     }
 
     /** 表单校验：单词、释义都不能为空；通过后交给 ViewModel 保存。 */

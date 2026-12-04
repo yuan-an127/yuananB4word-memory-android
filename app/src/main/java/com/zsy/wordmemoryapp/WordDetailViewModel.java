@@ -20,6 +20,9 @@ public class WordDetailViewModel extends AndroidViewModel {
     private final MutableLiveData<String> message = new MutableLiveData<>();
     /** 保存或删除成功后置为 true，界面据此返回列表。 */
     private final MutableLiveData<Boolean> done = new MutableLiveData<>();
+    /** 编辑模式的加载状态与错误态。 */
+    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    private final MutableLiveData<String> error = new MutableLiveData<>();
 
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
@@ -46,24 +49,42 @@ public class WordDetailViewModel extends AndroidViewModel {
         return done;
     }
 
+    public LiveData<Boolean> getLoading() {
+        return loading;
+    }
+
+    public LiveData<String> getError() {
+        return error;
+    }
+
     /** 编辑模式：按 id 读取已有单词。 */
     public void load(long wordId) {
         if (wordId <= 0) {
             return;
         }
+        loading.setValue(true);
+        error.setValue(null);
         repository.getWordById(wordId, new WordRepository.Callback<Word>() {
             @Override
             public void onResult(Word loaded) {
-                if (!cancelled.get()) {
-                    word.setValue(loaded);
+                if (cancelled.get()) {
+                    return;
                 }
+                loading.setValue(false);
+                if (loaded == null) {
+                    error.setValue("单词加载失败：数据不存在");
+                    return;
+                }
+                word.setValue(loaded);
             }
 
             @Override
             public void onError(Throwable e) {
-                if (!cancelled.get()) {
-                    message.setValue("单词加载失败：" + e.getMessage());
+                if (cancelled.get()) {
+                    return;
                 }
+                loading.setValue(false);
+                error.setValue("单词加载失败：" + (e.getMessage() == null ? "数据库异常" : e.getMessage()));
             }
         });
     }
