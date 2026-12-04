@@ -13,6 +13,11 @@
         android:title="@string/nav_review" />
 
     <item
+        android:id="@+id/quizTab"
+        android:icon="@drawable/ic_menu_quiz"
+        android:title="@string/nav_quiz" />
+
+    <item
         android:id="@+id/settingsFragment"
         android:icon="@drawable/ic_menu_settings"
         android:title="@string/nav_settings" />

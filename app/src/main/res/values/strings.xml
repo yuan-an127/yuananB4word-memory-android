@@ -4,6 +4,7 @@
     <!-- 导航与页面标题 -->
     <string name="nav_word_list">单词</string>
     <string name="nav_review">复习</string>
+    <string name="nav_quiz">测试</string>
     <string name="nav_settings">设置</string>
     <string name="title_word_list">单词列表</string>
     <string name="title_word_detail">单词详情</string>
