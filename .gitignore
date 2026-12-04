@@ -12,4 +12,9 @@ build
 .idea/libraries
 .idea/modules.xml
 .idea/workspace.xml
+.idea/deviceManager.xml
 app/build
+
+# 构建/测试临时日志
+build_log.txt
+test_log.txt
