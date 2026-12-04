@@ -154,6 +154,11 @@ public class WordRepository {
         runAsync(callback, wordDao::countWords);
     }
 
+    /** 查询全部单词（小测试模式出题用）。 */
+    public void getAllWords(Callback<List<Word>> callback) {
+        runAsync(callback, wordDao::getAllWords);
+    }
+
     // ==================== 待复习单词 ====================
 
     /** 查询当前时刻所有到期的待复习单词。 */

@@ -106,4 +106,20 @@
     <string name="notification_content_due">今天有 %1$d 个单词需要复习，点击开始</string>
     <string name="notification_content_idle">今天没有待复习单词，去添加一些新单词吧</string>
     <string name="notification_action_snooze">稍后复习</string>
+
+    <!-- 实验9：单词小测试模式 -->
+    <string name="settings_quiz_section">测试模式</string>
+    <string name="quiz_open">打开单词小测试</string>
+    <string name="quiz_title">单词小测试</string>
+    <string name="quiz_subtitle">从词库随机抽取单词，选出正确的中文释义</string>
+    <string name="quiz_progress">第 %1$d / %2$d 题</string>
+    <string name="quiz_correct">回答正确！</string>
+    <string name="quiz_wrong">回答错误，正确释义已标绿</string>
+    <string name="quiz_next">下一题</string>
+    <string name="quiz_finish">查看成绩</string>
+    <string name="quiz_result">得分：%1$d / %2$d</string>
+    <string name="quiz_again">再来一次</string>
+    <string name="quiz_back">返回</string>
+    <string name="quiz_empty">词库为空，先去添加单词吧</string>
+    <string name="quiz_add_word">去添加单词</string>
 </resources>

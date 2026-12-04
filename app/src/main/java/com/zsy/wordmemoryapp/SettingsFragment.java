@@ -88,6 +88,7 @@ public class SettingsFragment extends Fragment {
         btnImportAsset = view.findViewById(R.id.btnImportAsset);
         btnImportFile = view.findViewById(R.id.btnImportFile);
         MaterialButton btnOpenCompanion = view.findViewById(R.id.btnOpenCompanion);
+        MaterialButton btnOpenQuiz = view.findViewById(R.id.btnOpenQuiz);
 
         btnTestConnection.setOnClickListener(v -> testDeepSeekConnection());
         btnTestDb.setOnClickListener(v -> testDatabase());
@@ -95,6 +96,8 @@ public class SettingsFragment extends Fragment {
         btnImportFile.setOnClickListener(v -> requestStoragePermissionThenPickFile());
         btnOpenCompanion.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CompanionActivity.class)));
+        btnOpenQuiz.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), QuizActivity.class)));
     }
 
     @Override

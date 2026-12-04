@@ -44,6 +44,12 @@
             android:name=".ReviewSnoozeReceiver"
             android:exported="false" />
 
+        <!-- 单词小测试模式 -->
+        <activity
+            android:name=".QuizActivity"
+            android:exported="false"
+            android:label="@string/quiz_title" />
+
     </application>
 
 </manifest>
