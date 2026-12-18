@@ -61,6 +61,7 @@ public class DeepSeekApi {
         String model = "deepseek-chat";
         List<Message> messages;
         float temperature = 0.3f;
+        Integer max_tokens;
     }
 
     static class ResponseModel {
@@ -122,11 +123,15 @@ public class DeepSeekApi {
         }
     }
 
-    //查询单词释义
+    //查询单词释义（详情页 AI 生成释义使用，带完整错误分类）
     public String getWordExplain(String word) throws IOException {
+        if (API_KEY == null || API_KEY.isEmpty() || API_KEY.contains("替换")) {
+            throw new ApiKeyException("API_KEY 未配置");
+        }
         RequestBodyModel req = new RequestBodyModel();
+        req.max_tokens = 120;
         req.messages = List.of(
-                new Message("system", "你是词典，只返回单词简洁中文释义，不要多余内容"),
+                new Message("system", "你是词典，用不超过30个字返回单词的简洁中文释义（含词性），不要多余内容"),
                 new Message("user", "解释单词：" + word)
         );
         String jsonStr = gson.toJson(req);
@@ -140,9 +145,26 @@ public class DeepSeekApi {
                 .build();
 
         try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful()) throw new IOException("请求失败");
+            int code = response.code();
+            if (code == 401 || code == 403) {
+                throw new ApiKeyException("HTTP " + code + "：API_KEY 无效或没有权限");
+            }
+            if (!response.isSuccessful()) {
+                throw new IOException("HTTP " + code);
+            }
             ResponseModel result = gson.fromJson(response.body().string(), ResponseModel.class);
-            return result.choices.get(0).message.content;
+            if (result == null || result.choices == null || result.choices.isEmpty()
+                    || result.choices.get(0).message == null
+                    || result.choices.get(0).message.content == null) {
+                throw new IOException("AI 返回内容为空");
+            }
+            return result.choices.get(0).message.content.trim();
+        } catch (ApiKeyException e) {
+            throw e;
+        } catch (SocketTimeoutException e) {
+            throw new NetworkTimeoutException("生成释义超时", e);
+        } catch (InterruptedIOException e) {
+            throw new NetworkTimeoutException("生成释义请求超时", e);
         }
     }
 }

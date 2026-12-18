@@ -20,8 +20,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.IOException;
 import java.util.List;
@@ -52,6 +54,11 @@ public class SettingsFragment extends Fragment {
     private Button btnImportAsset;
     private Button btnImportFile;
     private ProgressBar pbImport;
+    private ProgressBar pbMastery;
+    private TextView tvStatsSummary;
+    private TextView tvStatsReview;
+    private TextView tvStatsError;
+    private StatsViewModel statsViewModel;
 
     /** 系统文件选择器：读取本地 JSON 词库（SAF 授权，无需存储权限）。 */
     private final ActivityResultLauncher<String[]> openJsonLauncher =
@@ -98,6 +105,44 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(requireContext(), CompanionActivity.class)));
         btnOpenQuiz.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), QuizActivity.class)));
+
+        // 学习统计（Kotlin 协程 + viewModelScope）
+        pbMastery = view.findViewById(R.id.pbMastery);
+        tvStatsSummary = view.findViewById(R.id.tvStatsSummary);
+        tvStatsReview = view.findViewById(R.id.tvStatsReview);
+        tvStatsError = view.findViewById(R.id.tvStatsError);
+        statsViewModel = new ViewModelProvider(this).get(StatsViewModel.class);
+        statsViewModel.getStats().observe(getViewLifecycleOwner(), stats -> {
+            if (stats == null) {
+                return;
+            }
+            tvStatsSummary.setText(getString(R.string.stats_summary,
+                    stats.getTotal(), stats.getMastered(), stats.getDue()));
+            tvStatsReview.setText(getString(R.string.stats_review,
+                    stats.getReviewed(), stats.getAccuracyPercent(), stats.getTodayReviewed()));
+            pbMastery.setProgress(stats.getMasteryPercent());
+        });
+        statsViewModel.getError().observe(getViewLifecycleOwner(), error -> {
+            boolean hasError = error != null && !error.isEmpty();
+            tvStatsError.setVisibility(hasError ? View.VISIBLE : View.GONE);
+            if (hasError) {
+                tvStatsError.setText(error);
+            }
+        });
+
+        // 外观：深色模式开关（SharedPreferences 持久化）
+        MaterialSwitch switchDarkMode = view.findViewById(R.id.switchDarkMode);
+        switchDarkMode.setChecked(ThemeManager.isDarkMode(requireContext()));
+        switchDarkMode.setOnCheckedChangeListener((buttonView, isChecked) ->
+                ThemeManager.setDarkMode(requireContext(), isChecked));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (statsViewModel != null) {
+            statsViewModel.refresh();
+        }
     }
 
     @Override

@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
+import androidx.lifecycle.Transformations;
 
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +26,8 @@ public class WordViewModel extends AndroidViewModel {
 
     private final WordRepository repository;
     private final LiveData<List<Word>> allWords;
+    private final LiveData<List<Word>> displayWords;
+    private final MutableLiveData<String> keyword = new MutableLiveData<>("");
     private final MutableLiveData<List<Word>> dueWords =
             new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<String> message = new MutableLiveData<>();
@@ -58,6 +61,12 @@ public class WordViewModel extends AndroidViewModel {
         super(application);
         repository = WordRepository.getInstance(application);
         allWords = repository.observeAllWords();
+        displayWords = Transformations.switchMap(keyword, query -> {
+            if (query == null || query.trim().isEmpty()) {
+                return allWords;
+            }
+            return repository.observeSearchWords(query.trim());
+        });
         allWords.observeForever(wordsObserver);
     }
 
@@ -71,6 +80,15 @@ public class WordViewModel extends AndroidViewModel {
 
     public LiveData<List<Word>> getAllWords() {
         return allWords;
+    }
+
+    /** 当前展示的列表：搜索时返回匹配结果，否则返回全部单词。 */
+    public LiveData<List<Word>> getDisplayWords() {
+        return displayWords;
+    }
+
+    public void setKeyword(String query) {
+        keyword.setValue(query == null ? "" : query.trim());
     }
 
     public LiveData<List<Word>> getDueWords() {

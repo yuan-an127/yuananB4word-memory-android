@@ -121,4 +121,26 @@ public interface WordDao {
     /** 观察全部单词，数据库有增删改时 Room 会自动重新查询并通知界面。 */
     @Query("SELECT * FROM word_table ORDER BY id DESC")
     LiveData<List<Word>> observeAllWords();
+
+    /** 按单词或释义模糊搜索（搜索框实时刷新）。 */
+    @Query("SELECT * FROM word_table WHERE word LIKE '%' || :keyword || '%' "
+            + "OR meaning LIKE '%' || :keyword || '%' ORDER BY id DESC")
+    LiveData<List<Word>> searchWords(String keyword);
+
+    // ==================== 学习统计 ====================
+
+    @Query("SELECT COUNT(*) FROM word_table WHERE memory_state = :state")
+    int countWordsByState(int state);
+
+    /** 已完成的历史复习次数（结果不为待复习）。 */
+    @Query("SELECT COUNT(*) FROM review_record_table WHERE review_result != 0")
+    int countCompletedReviews();
+
+    /** 历史复习中回答“记得”的次数。 */
+    @Query("SELECT COUNT(*) FROM review_record_table WHERE review_result = 3")
+    int countKnownReviews();
+
+    /** 指定时间之后完成的复习次数（用于今日复习统计）。 */
+    @Query("SELECT COUNT(*) FROM review_record_table WHERE review_result != 0 AND reviewed_at >= :since")
+    int countReviewsSince(long since);
 }

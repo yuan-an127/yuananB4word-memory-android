@@ -47,10 +47,12 @@
     <string name="dialog_delete_cancel">取消</string>
 
     <!-- 实验5前期：艾宾浩斯复习队列 -->
-    <string name="review_hint">根据艾宾浩斯遗忘曲线生成今日复习队列：记住则延长间隔，忘记则 5 分钟后重新复习</string>
+    <string name="review_hint">根据艾宾浩斯遗忘曲线生成今日复习队列：记住延长间隔，模糊保持当前阶段，忘记则 5 分钟后重新复习</string>
     <string name="review_empty">今天没有需要复习的单词，去添加一些新单词吧</string>
     <string name="btn_remember">记住了</string>
     <string name="btn_forget">忘记了</string>
+    <string name="btn_vague">模糊</string>
+    <string name="btn_show_meaning">显示释义</string>
 
     <!-- 实验6：复习答题流程 -->
     <string name="review_progress">第 %1$d / %2$d 个</string>
@@ -123,4 +125,20 @@
     <string name="quiz_back">返回</string>
     <string name="quiz_empty">词库为空，先去添加单词吧</string>
     <string name="quiz_add_word">去添加单词</string>
+
+    <!-- 功能增强：搜索 / 学习统计 / 外观 / AI 释义 / 朗读 -->
+    <string name="search_hint">搜索单词或释义</string>
+    <string name="word_list_no_match">没有匹配的单词，换个关键词试试</string>
+    <string name="settings_stats_section">学习统计</string>
+    <string name="stats_placeholder">正在统计学习数据…</string>
+    <string name="stats_summary">总单词 %1$d · 已掌握 %2$d · 待复习 %3$d</string>
+    <string name="stats_review">已复习 %1$d 次 · 记住率 %2$d%% · 今日复习 %3$d 次</string>
+    <string name="settings_appearance_section">外观</string>
+    <string name="switch_dark_mode">深色模式</string>
+    <string name="btn_ai_meaning">AI 生成释义</string>
+    <string name="btn_ai_loading">正在生成…</string>
+    <string name="btn_speak_word">朗读单词</string>
+    <string name="tts_not_ready">语音引擎初始化中，请稍后重试</string>
+    <string name="toast_input_word_first">请先输入单词</string>
+    <string name="ai_meaning_done">AI 已生成释义</string>
 </resources>

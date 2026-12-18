@@ -1,8 +1,11 @@
 package com.zsy.wordmemoryapp;
 
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -40,6 +43,7 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
     /** 当前是否处于加载中、错误信息与最近一次拿到的单词列表，用于统一决定四种状态。 */
     private boolean loading = true;
     private String errorText;
+    private String currentQuery = "";
     private List<Word> latestWords;
 
     public WordListFragment() {
@@ -60,6 +64,23 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
         tvListError = view.findViewById(R.id.tvListError);
         MaterialButton btnNewWord = view.findViewById(R.id.btnNewWord);
         MaterialButton btnRetry = view.findViewById(R.id.btnRetry);
+        EditText etSearch = view.findViewById(R.id.etSearch);
+
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                currentQuery = s == null ? "" : s.toString().trim();
+                viewModel.setKeyword(currentQuery);
+            }
+        });
 
         adapter = new WordAdapter(this);
         rvWords.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -74,8 +95,8 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
             renderContent();
         });
 
-        // 观察数据库：新增/删除/修改后 Room 会自动推送最新数据
-        viewModel.getAllWords().observe(getViewLifecycleOwner(), words -> {
+        // 观察数据库：新增/删除/修改后 Room 会自动推送最新数据，搜索时推送匹配结果
+        viewModel.getDisplayWords().observe(getViewLifecycleOwner(), words -> {
             latestWords = words;
             renderContent();
         });
@@ -111,6 +132,10 @@ public class WordListFragment extends Fragment implements WordAdapter.OnWordActi
         loadingGroup.setVisibility(showLoading ? View.VISIBLE : View.GONE);
         rvWords.setVisibility(!hasError && !loading && !isEmpty ? View.VISIBLE : View.GONE);
         tvEmpty.setVisibility(!hasError && !loading && isEmpty ? View.VISIBLE : View.GONE);
+        if (isEmpty) {
+            tvEmpty.setText(TextUtils.isEmpty(currentQuery)
+                    ? R.string.word_list_empty : R.string.word_list_no_match);
+        }
 
         if (adapter != null) {
             adapter.submitList(latestWords);

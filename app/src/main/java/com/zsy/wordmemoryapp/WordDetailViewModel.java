@@ -7,6 +7,8 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -23,6 +25,12 @@ public class WordDetailViewModel extends AndroidViewModel {
     /** 编辑模式的加载状态与错误态。 */
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>();
+    /** AI 生成释义的加载状态与结果。 */
+    private final MutableLiveData<Boolean> aiLoading = new MutableLiveData<>(false);
+    private final MutableLiveData<String> aiMeaning = new MutableLiveData<>();
+
+    private final DeepSeekApi deepSeekApi = new DeepSeekApi();
+    private final ExecutorService aiExecutor = Executors.newSingleThreadExecutor();
 
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
@@ -35,6 +43,7 @@ public class WordDetailViewModel extends AndroidViewModel {
     protected void onCleared() {
         super.onCleared();
         cancelled.set(true);
+        aiExecutor.shutdownNow();
     }
 
     public LiveData<Word> getWord() {
@@ -55,6 +64,52 @@ public class WordDetailViewModel extends AndroidViewModel {
 
     public LiveData<String> getError() {
         return error;
+    }
+
+    public LiveData<Boolean> getAiLoading() {
+        return aiLoading;
+    }
+
+    public LiveData<String> getAiMeaning() {
+        return aiMeaning;
+    }
+
+    /** 调用 DeepSeek API 为当前输入的单词生成中文释义（后台线程，带取消标记）。 */
+    public void generateMeaning(String wordText) {
+        if (wordText == null || wordText.trim().isEmpty()) {
+            message.setValue("请先输入单词");
+            return;
+        }
+        if (Boolean.TRUE.equals(aiLoading.getValue())) {
+            return;
+        }
+        final String word = wordText.trim();
+        aiLoading.setValue(true);
+        aiExecutor.execute(() -> {
+            try {
+                String meaning = deepSeekApi.getWordExplain(word);
+                if (cancelled.get()) {
+                    return;
+                }
+                aiLoading.postValue(false);
+                aiMeaning.postValue(meaning);
+                message.postValue("AI 已生成释义");
+            } catch (DeepSeekApi.ApiKeyException e) {
+                failAi("密钥错误：" + e.getMessage());
+            } catch (DeepSeekApi.NetworkTimeoutException e) {
+                failAi("网络超时：" + e.getMessage());
+            } catch (Exception e) {
+                failAi("AI 请求失败：" + e.getMessage());
+            }
+        });
+    }
+
+    private void failAi(String msg) {
+        if (cancelled.get()) {
+            return;
+        }
+        aiLoading.postValue(false);
+        message.postValue(msg);
     }
 
     /** 编辑模式：按 id 读取已有单词。 */

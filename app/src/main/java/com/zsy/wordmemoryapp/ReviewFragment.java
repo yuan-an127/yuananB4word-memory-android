@@ -32,6 +32,10 @@ public class ReviewFragment extends Fragment {
 
     private MaterialButton btnRemember;
     private MaterialButton btnForget;
+    private MaterialButton btnVague;
+    private MaterialButton btnShowMeaning;
+    /** 当前单词是否已揭示释义（先回忆、再看释义）。 */
+    private boolean meaningRevealed = false;
 
     public ReviewFragment() {
         super(R.layout.fragment_review);
@@ -53,13 +57,21 @@ public class ReviewFragment extends Fragment {
         errorGroup = view.findViewById(R.id.reviewErrorGroup);
         btnRemember = view.findViewById(R.id.btnRemember);
         btnForget = view.findViewById(R.id.btnForget);
+        btnVague = view.findViewById(R.id.btnVague);
+        btnShowMeaning = view.findViewById(R.id.btnShowMeaning);
         MaterialButton btnRetry = view.findViewById(R.id.btnReviewRetry);
 
         btnRemember.setOnClickListener(v -> viewModel.answer(ReviewRecord.RESULT_KNOWN));
         btnForget.setOnClickListener(v -> viewModel.answer(ReviewRecord.RESULT_FORGOT));
+        btnVague.setOnClickListener(v -> viewModel.answer(ReviewRecord.RESULT_VAGUE));
+        btnShowMeaning.setOnClickListener(v -> {
+            meaningRevealed = true;
+            updateUi();
+        });
         btnRetry.setOnClickListener(v -> viewModel.retry());
 
         viewModel.getCurrentWord().observe(getViewLifecycleOwner(), word -> {
+            meaningRevealed = false;
             tvWord.setText(word == null ? "" : word.getWord());
             tvMeaning.setText(word == null ? "" : word.getMeaning());
             updateUi();
@@ -113,6 +125,9 @@ public class ReviewFragment extends Fragment {
         quizGroup.setVisibility(showQuiz ? View.VISIBLE : View.GONE);
         btnRemember.setEnabled(showQuiz);
         btnForget.setEnabled(showQuiz);
+        btnVague.setEnabled(showQuiz);
+        btnShowMeaning.setVisibility(showQuiz && !meaningRevealed ? View.VISIBLE : View.GONE);
+        tvMeaning.setVisibility(showQuiz && meaningRevealed ? View.VISIBLE : View.GONE);
 
         boolean showEmpty = !hasError && !isLoading && !showQuiz;
         tvEmpty.setVisibility(showEmpty ? View.VISIBLE : View.GONE);

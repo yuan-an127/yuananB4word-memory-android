@@ -142,6 +142,11 @@ public class WordRepository {
         return wordDao.observeAllWords();
     }
 
+    /** 观察搜索结果：单词或释义包含关键词（空关键词由调用方走全部列表）。 */
+    public LiveData<List<Word>> observeSearchWords(String keyword) {
+        return wordDao.searchWords(keyword);
+    }
+
     public void getWordById(long wordId, Callback<Word> callback) {
         runAsync(callback, () -> wordDao.getWordById(wordId));
     }

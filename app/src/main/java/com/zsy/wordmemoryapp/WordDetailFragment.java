@@ -1,6 +1,7 @@
 package com.zsy.wordmemoryapp;
 
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
@@ -15,6 +16,8 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+
+import java.util.Locale;
 
 /**
  * 单词详情页：wordId > 0 为「编辑已有单词」，wordId = -1 为「新增单词」。
@@ -36,6 +39,9 @@ public class WordDetailFragment extends Fragment {
     private View detailErrorGroup;
     private View detailFormGroup;
     private TextView tvDetailError;
+    private MaterialButton btnAiMeaning;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
 
     private long wordId = NEW_WORD_ID;
     private Word currentWord;
@@ -63,6 +69,8 @@ public class WordDetailFragment extends Fragment {
         detailFormGroup = view.findViewById(R.id.detailFormGroup);
         tvDetailError = view.findViewById(R.id.tvDetailError);
         MaterialButton btnDetailRetry = view.findViewById(R.id.btnDetailRetry);
+        btnAiMeaning = view.findViewById(R.id.btnAiMeaning);
+        MaterialButton btnSpeakWord = view.findViewById(R.id.btnSpeakWord);
 
         Bundle args = getArguments();
         wordId = args == null ? NEW_WORD_ID : args.getLong(ARG_WORD_ID, NEW_WORD_ID);
@@ -105,6 +113,61 @@ public class WordDetailFragment extends Fragment {
         btnDelete.setOnClickListener(v -> confirmDelete());
         btnBack.setOnClickListener(v ->
                 NavHostFragment.findNavController(WordDetailFragment.this).navigateUp());
+
+        // AI 生成释义
+        btnAiMeaning.setOnClickListener(v -> {
+            String wordText = etWord.getText() == null ? "" : etWord.getText().toString().trim();
+            viewModel.generateMeaning(wordText);
+        });
+        viewModel.getAiMeaning().observe(getViewLifecycleOwner(), meaning -> {
+            if (!TextUtils.isEmpty(meaning)) {
+                etMeaning.setText(meaning);
+                tilMeaning.setError(null);
+            }
+        });
+        viewModel.getAiLoading().observe(getViewLifecycleOwner(), loading -> {
+            boolean isLoading = Boolean.TRUE.equals(loading);
+            btnAiMeaning.setEnabled(!isLoading);
+            btnAiMeaning.setText(isLoading ? R.string.btn_ai_loading : R.string.btn_ai_meaning);
+        });
+
+        // 单词朗读（系统 TTS，无需额外权限）
+        btnSpeakWord.setOnClickListener(v -> speakWord());
+        tts = new TextToSpeech(requireContext().getApplicationContext(), status -> {
+            TextToSpeech engine = tts;
+            if (engine == null) {
+                return;
+            }
+            if (status == TextToSpeech.SUCCESS) {
+                engine.setLanguage(Locale.US);
+                ttsReady = true;
+            }
+        });
+    }
+
+    /** 朗读输入框中的单词。 */
+    private void speakWord() {
+        String wordText = etWord.getText() == null ? "" : etWord.getText().toString().trim();
+        if (TextUtils.isEmpty(wordText)) {
+            UiUtils.showToast(requireContext(), R.string.toast_input_word_first);
+            return;
+        }
+        if (tts == null || !ttsReady) {
+            UiUtils.showToast(requireContext(), R.string.tts_not_ready);
+            return;
+        }
+        tts.speak(wordText, TextToSpeech.QUEUE_FLUSH, null, "word_tts");
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+        }
+        ttsReady = false;
+        super.onDestroyView();
     }
 
     /** 统一渲染：加载中 / 错误 / 表单三态。 */

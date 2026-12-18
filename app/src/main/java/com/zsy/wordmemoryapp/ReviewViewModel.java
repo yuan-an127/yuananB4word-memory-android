@@ -185,7 +185,8 @@ public class ReviewViewModel extends AndroidViewModel {
                                         if (cancelled.get()) {
                                             return;
                                         }
-                                        String label = result == ReviewRecord.RESULT_KNOWN ? "记住了" : "忘记了";
+                                        String label = result == ReviewRecord.RESULT_KNOWN ? "记住了"
+                                                : (result == ReviewRecord.RESULT_VAGUE ? "有点模糊" : "忘记了");
                                         message.setValue("「" + word.getWord() + "」" + label
                                                 + "，下次复习：" + formatTime(nextTime));
                                         // 3. 到达最后阶段视为已掌握
